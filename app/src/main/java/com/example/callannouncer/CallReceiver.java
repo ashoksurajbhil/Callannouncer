@@ -30,6 +30,10 @@ public class CallReceiver extends BroadcastReceiver {
             return;
         }
 
+        if (!prefs.getBoolean("call_announcer_enabled", true)) {
+            return;
+        }
+
         if (TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(action)) {
             String state = intent.getStringExtra(TelephonyManager.EXTRA_STATE);
 

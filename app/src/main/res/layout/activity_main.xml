@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Branded Profile Header Banner -->
+        <!-- Owner Profile Header Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -66,7 +66,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Smart Caller Name, Photo &amp; Time Announcer"
+                        android:text="Call, SMS, Bank UPI &amp; WhatsApp Announcer"
                         android:textColor="#CBD5E1"
                         android:textSize="12sp" />
 
@@ -87,6 +87,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Master Service Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -110,7 +111,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Announcer Service"
+                        android:text="Master Announcer Service"
                         android:textColor="#1A1C1E"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -131,6 +132,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Step 1: Separate Permission Buttons Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -147,7 +149,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginBottom="10dp"
                     android:text="Step 1: Required Permissions"
                     android:textColor="#1A1C1E"
                     android:textSize="16sp"
@@ -158,16 +160,162 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Allow Phone, Contacts &amp; Media" />
+                    android:text="1. Allow Phone, Contacts &amp; Media" />
 
                 <Button
                     android:id="@+id/btnOverlayPerm"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Allow Display Over Other Apps" />
+                    android:layout_marginBottom="8dp"
+                    android:text="2. Allow Display Over Other Apps" />
+
+                <Button
+                    android:id="@+id/btnSmsPerm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="3. Allow SMS Permission" />
+
+                <Button
+                    android:id="@+id/btnNotifAccessPerm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="4. Allow WhatsApp Notification Access" />
+
+                <TextView
+                    android:id="@+id/tvNotifAccessStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="WhatsApp Notification Access: Not Enabled"
+                    android:textColor="#B45309"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Step 2: Separate Feature Control Switches Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:text="Step 2: Feature Controls (अलग-अलग बटन/स्विच)"
+                    android:textColor="#1A1C1E"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <!-- Switch 1: Incoming Call Announcer -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:text="Incoming Call Announcer (कॉल नाम और नंबर)"
+                        android:textColor="#1A1C1E"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchCallAnnouncer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true" />
+                </LinearLayout>
+
+                <!-- Switch 2: Normal SMS Announcer -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:text="Normal SMS Announcer (सामान्य SMS संदेश)"
+                        android:textColor="#1A1C1E"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchNormalSms"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true" />
+                </LinearLayout>
+
+                <!-- Switch 3: Bank & UPI Payment SMS Announcer -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:text="Bank &amp; UPI Payment SMS Announcer (बैंक/पेमेंट SMS)"
+                        android:textColor="#1A1C1E"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchBankSms"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true" />
+                </LinearLayout>
+
+                <!-- Switch 4: WhatsApp Messages & Payment Announcer -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:text="WhatsApp Messages &amp; Payment Announcer (व्हाट्सएप मैसेज/पेमेंट)"
+                        android:textColor="#1A1C1E"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchWhatsapp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Step 3: Custom Ringtone Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -185,7 +333,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Step 2: Custom Ringtone (कस्टम रिंगटोन)"
+                    android:text="Step 3: Custom Ringtone (कस्टम रिंगटोन)"
                     android:textColor="#1A1C1E"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -229,6 +377,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Step 4: Voice, Photo & Language Settings Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -246,7 +395,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Step 3: Announcement &amp; Photo Settings"
+                    android:text="Step 4: Voice, Photo &amp; Language Settings"
                     android:textColor="#1A1C1E"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -256,21 +405,28 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Speak Caller Name (कॉलर का नाम बोलें)" />
+                    android:text="Speak Name (कॉलर का नाम बोलें)" />
 
                 <CheckBox
                     android:id="@+id/cbAnnounceNumber"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Speak Phone Number (फ़ोन नंबर भी बोलें)" />
+                    android:text="Speak Number (फ़ोन नंबर भी बोलें)" />
 
                 <CheckBox
                     android:id="@+id/cbShowOverlay"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Show Caller Photo &amp; Popup (फोटो और पॉपअप दिखाएं)" />
+                    android:text="Show Photo &amp; Live Time Popup (फोटो और लाइव टाइम पॉपअप दिखाएं)" />
+
+                <CheckBox
+                    android:id="@+id/cbReadFullBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Read Full SMS/WhatsApp Body (पूरा मैसेज पढ़कर सुनाएं)" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -316,12 +472,28 @@
                     android:progress="5" />
 
                 <Button
-                    android:id="@+id/btnTestVoice"
+                    android:id="@+id/btnTestCallVoice"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Test Voice (आवाज़ चेक करें)" />
+                    android:text="Test Call Voice (कॉल आवाज़ चेक करें)" />
+
+                <Button
+                    android:id="@+id/btnTestBankVoice"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Test Bank Payment (बैंक पेमेंट चेक करें)" />
+
+                <Button
+                    android:id="@+id/btnTestWhatsappVoice"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Test WhatsApp Voice (व्हाट्सएप आवाज़ चेक करें)" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
