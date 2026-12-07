@@ -4,6 +4,7 @@ set -e
 mkdir -p app/src/main/java/com/example/callannouncer
 mkdir -p app/src/main/res/layout
 mkdir -p app/src/main/res/values
+
 # 0. gradle.properties
 cat << 'EOF' > gradle.properties
 org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
@@ -534,10 +535,4 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        prefs = getSharedPreferences("CallAnnouncerPrefs", MODE_PRIVATE);
-
-        switchMaster = findViewById(R.id.switchMaster);
-        tvStatus = findViewById(R.id.tvStatus);
-        Button
+        setContentView(R.layout.activity_m
