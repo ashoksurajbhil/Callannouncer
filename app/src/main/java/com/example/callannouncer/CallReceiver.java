@@ -40,18 +40,23 @@ public class CallReceiver extends BroadcastReceiver {
                 }
                 String incomingNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
 
-                Intent announceIntent = new Intent(context, AnnouncerService.class);
-                announceIntent.setAction(AnnouncerService.ACTION_INCOMING_CALL);
-                announceIntent.putExtra(
+                Intent ringingIntent = new Intent(context, AnnouncerService.class);
+                ringingIntent.setAction(AnnouncerService.ACTION_RINGING);
+                ringingIntent.putExtra(
                         AnnouncerService.EXTRA_PHONE_NUMBER,
                         incomingNumber != null ? incomingNumber : ""
                 );
-                startServiceCompat(context, announceIntent);
-            } else if (TelephonyManager.EXTRA_STATE_OFFHOOK.equals(state)
-                    || TelephonyManager.EXTRA_STATE_IDLE.equals(state)) {
-                Intent stopIntent = new Intent(context, AnnouncerService.class);
-                stopIntent.setAction(AnnouncerService.ACTION_STOP_ANNOUNCEMENT);
-                startServiceCompat(context, stopIntent);
+                startServiceCompat(context, ringingIntent);
+            } else if (TelephonyManager.EXTRA_STATE_OFFHOOK.equals(state)) {
+                // Call answered: stop voice and ringtone immediately, but keep the floating popup visible on screen.
+                Intent answeredIntent = new Intent(context, AnnouncerService.class);
+                answeredIntent.setAction(AnnouncerService.ACTION_CALL_ANSWERED);
+                startServiceCompat(context, answeredIntent);
+            } else if (TelephonyManager.EXTRA_STATE_IDLE.equals(state)) {
+                // Call disconnected/cut: dismiss the floating popup and stop all active feedback.
+                Intent endedIntent = new Intent(context, AnnouncerService.class);
+                endedIntent.setAction(AnnouncerService.ACTION_CALL_ENDED);
+                startServiceCompat(context, endedIntent);
             }
         }
     }

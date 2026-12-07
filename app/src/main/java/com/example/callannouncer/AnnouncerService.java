@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
@@ -37,14 +38,17 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
 import java.io.InputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 import java.util.Set;
 
 public class AnnouncerService extends Service {
 
     public static final String ACTION_START_MONITOR = "com.example.callannouncer.ACTION_START_MONITOR";
-    public static final String ACTION_INCOMING_CALL = "com.example.callannouncer.ACTION_INCOMING_CALL";
-    public static final String ACTION_STOP_ANNOUNCEMENT = "com.example.callannouncer.ACTION_STOP_ANNOUNCEMENT";
+    public static final String ACTION_RINGING = "com.example.callannouncer.ACTION_RINGING";
+    public static final String ACTION_CALL_ANSWERED = "com.example.callannouncer.ACTION_CALL_ANSWERED";
+    public static final String ACTION_CALL_ENDED = "com.example.callannouncer.ACTION_CALL_ENDED";
     public static final String EXTRA_PHONE_NUMBER = "extra_phone_number";
 
     private static final String CHANNEL_ID = "call_announcer_channel";
@@ -60,14 +64,21 @@ public class AnnouncerService extends Service {
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private volatile boolean isRinging = false;
+    private volatile boolean isCallAnswered = false;
     private String activeAnnouncement = null;
     private String pendingAnnouncement = null;
 
     private MediaPlayer mediaPlayer;
     private WindowManager windowManager;
     private View overlayView;
-    private final Handler repeatHandler = new Handler(Looper.getMainLooper());
+    private TextView tvOverlayStatus;
+    private TextView tvOverlayTime;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable repeatRunnable;
+    private Runnable timerRunnable;
+    private long phaseStartTimeMs = 0L;
+    private final SimpleDateFormat clockFormat = new SimpleDateFormat("hh:mm a", Locale.getDefault());
 
     @Override
     public void onCreate() {
@@ -111,7 +122,7 @@ public class AnnouncerService extends Service {
                 if (!UTTERANCE_ID.equals(utteranceId)) return;
                 setRingtoneDucked(false);
                 // Wait 2 seconds AFTER the full sentence finishes speaking before repeating.
-                repeatHandler.post(() -> {
+                mainHandler.post(() -> {
                     if (isRinging && activeAnnouncement != null) {
                         scheduleNextRepeat(activeAnnouncement);
                     }
@@ -132,12 +143,15 @@ public class AnnouncerService extends Service {
         }
 
         switch (intent.getAction()) {
-            case ACTION_INCOMING_CALL:
+            case ACTION_RINGING:
                 String number = intent.getStringExtra(EXTRA_PHONE_NUMBER);
-                handleIncomingCall(number != null ? number : "");
+                handleIncomingCallRinging(number != null ? number : "");
                 break;
-            case ACTION_STOP_ANNOUNCEMENT:
-                stopActiveCallFeedback();
+            case ACTION_CALL_ANSWERED:
+                handleCallAnswered();
+                break;
+            case ACTION_CALL_ENDED:
+                handleCallEnded();
                 break;
             case ACTION_START_MONITOR:
             default:
@@ -146,9 +160,11 @@ public class AnnouncerService extends Service {
         return START_STICKY;
     }
 
-    private void handleIncomingCall(String rawNumber) {
-        stopActiveCallFeedback();
+    private void handleIncomingCallRinging(String rawNumber) {
+        handleCallEnded();
         isRinging = true;
+        isCallAnswered = false;
+        phaseStartTimeMs = System.currentTimeMillis();
 
         ContactInfo contact = lookupContact(rawNumber);
         boolean announceName = prefs.getBoolean("announce_name", true);
@@ -159,6 +175,7 @@ public class AnnouncerService extends Service {
 
         if (showOverlay && Settings.canDrawOverlays(this)) {
             showCallerOverlay(contact.name, rawNumber, contact.photo);
+            startLiveTimerTicker();
         }
 
         if (useCustomRingtone) {
@@ -175,6 +192,52 @@ public class AnnouncerService extends Service {
         } else {
             pendingAnnouncement = announcement;
         }
+    }
+
+    /**
+     * Triggered on OFFHOOK (call answered):
+     * Immediately stops TTS voice and custom ringtone, while KEEPING the caller overlay popup
+     * visible on screen with a live active call timer until IDLE or manual X close.
+     */
+    private void handleCallAnswered() {
+        isRinging = false;
+        isCallAnswered = true;
+        stopVoiceAndRingtoneOnly();
+
+        if (overlayView != null) {
+            phaseStartTimeMs = System.currentTimeMillis();
+            if (tvOverlayStatus != null) {
+                tvOverlayStatus.setText("CALL IN PROGRESS");
+                tvOverlayStatus.setTextColor(Color.parseColor("#34D399"));
+            }
+            updateOverlayTimeText();
+            startLiveTimerTicker();
+        }
+    }
+
+    /**
+     * Triggered on IDLE (call disconnected/cut):
+     * Stops TTS, custom ringtone, live timer, and dismisses the floating overlay popup.
+     */
+    private void handleCallEnded() {
+        isRinging = false;
+        isCallAnswered = false;
+        stopVoiceAndRingtoneOnly();
+        stopLiveTimerTicker();
+        removeOverlay();
+    }
+
+    private void stopVoiceAndRingtoneOnly() {
+        activeAnnouncement = null;
+        pendingAnnouncement = null;
+        if (repeatRunnable != null) {
+            mainHandler.removeCallbacks(repeatRunnable);
+            repeatRunnable = null;
+        }
+        if (tts != null) {
+            tts.stop();
+        }
+        releaseMediaPlayer();
     }
 
     private String buildAnnouncementText(
@@ -267,14 +330,14 @@ public class AnnouncerService extends Service {
 
     private void scheduleNextRepeat(String text) {
         if (repeatRunnable != null) {
-            repeatHandler.removeCallbacks(repeatRunnable);
+            mainHandler.removeCallbacks(repeatRunnable);
         }
         repeatRunnable = () -> {
             if (isRinging && tts != null && !tts.isSpeaking()) {
                 speakAnnouncementOnce(text);
             }
         };
-        repeatHandler.postDelayed(repeatRunnable, REPEAT_PAUSE_AFTER_FINISH_MS);
+        mainHandler.postDelayed(repeatRunnable, REPEAT_PAUSE_AFTER_FINISH_MS);
     }
 
     private void lockMatchingVoice(Locale targetLocale) {
@@ -334,18 +397,30 @@ public class AnnouncerService extends Service {
         removeOverlay();
         overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_caller, null);
 
+        tvOverlayStatus = overlayView.findViewById(R.id.tvOverlayStatus);
+        tvOverlayTime = overlayView.findViewById(R.id.tvOverlayTime);
         TextView tvName = overlayView.findViewById(R.id.tvOverlayName);
         TextView tvNumber = overlayView.findViewById(R.id.tvOverlayNumber);
         ImageView ivPhoto = overlayView.findViewById(R.id.ivOverlayPhoto);
         Button btnClose = overlayView.findViewById(R.id.btnCloseOverlay);
 
+        tvOverlayStatus.setText("INCOMING CALL");
+        tvOverlayStatus.setTextColor(Color.parseColor("#38BDF8"));
         tvName.setText(name);
         tvNumber.setText(number.isEmpty() ? "Private Number" : number);
+
         if (photo != null) {
             ivPhoto.setImageBitmap(photo);
+        } else {
+            ivPhoto.setImageResource(R.drawable.ic_default_caller);
         }
 
-        btnClose.setOnClickListener(v -> removeOverlay());
+        updateOverlayTimeText();
+
+        btnClose.setOnClickListener(v -> {
+            stopLiveTimerTicker();
+            removeOverlay();
+        });
 
         int layoutFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -364,7 +439,7 @@ public class AnnouncerService extends Service {
         params.x = 0;
         params.y = 80;
 
-        // Allow dragging the floating caller banner vertically and horizontally across the screen.
+        // Allow dragging the floating caller banner smoothly anywhere on screen.
         overlayView.setOnTouchListener(new View.OnTouchListener() {
             private int initialX;
             private int initialY;
@@ -400,7 +475,41 @@ public class AnnouncerService extends Service {
             windowManager.addView(overlayView, params);
         } catch (Exception ignored) {
             overlayView = null;
+            tvOverlayStatus = null;
+            tvOverlayTime = null;
         }
+    }
+
+    private void startLiveTimerTicker() {
+        stopLiveTimerTicker();
+        timerRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (overlayView != null && (isRinging || isCallAnswered)) {
+                    updateOverlayTimeText();
+                    mainHandler.postDelayed(this, 1000L);
+                }
+            }
+        };
+        mainHandler.postDelayed(timerRunnable, 1000L);
+    }
+
+    private void stopLiveTimerTicker() {
+        if (timerRunnable != null) {
+            mainHandler.removeCallbacks(timerRunnable);
+            timerRunnable = null;
+        }
+    }
+
+    private void updateOverlayTimeText() {
+        if (tvOverlayTime == null) return;
+        long elapsedSec = Math.max(0L, (System.currentTimeMillis() - phaseStartTimeMs) / 1000L);
+        long minutes = elapsedSec / 60L;
+        long seconds = elapsedSec % 60L;
+        String duration = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds);
+        String currentClock = clockFormat.format(new Date());
+        String phaseLabel = isCallAnswered ? "On Call" : "Ringing";
+        tvOverlayTime.setText(currentClock + " · " + phaseLabel + " " + duration);
     }
 
     private void removeOverlay() {
@@ -410,6 +519,8 @@ public class AnnouncerService extends Service {
             } catch (Exception ignored) {
             }
             overlayView = null;
+            tvOverlayStatus = null;
+            tvOverlayTime = null;
         }
     }
 
@@ -424,22 +535,6 @@ public class AnnouncerService extends Service {
             }
             mediaPlayer = null;
         }
-    }
-
-    private void stopActiveCallFeedback() {
-        isRinging = false;
-        activeAnnouncement = null;
-        pendingAnnouncement = null;
-        if (repeatRunnable != null) {
-            repeatHandler.removeCallbacks(repeatRunnable);
-            repeatRunnable = null;
-        }
-        repeatHandler.removeCallbacksAndMessages(null);
-        if (tts != null) {
-            tts.stop();
-        }
-        releaseMediaPlayer();
-        removeOverlay();
     }
 
     private ContactInfo lookupContact(String phoneNumber) {
@@ -505,7 +600,8 @@ public class AnnouncerService extends Service {
 
     @Override
     public void onDestroy() {
-        stopActiveCallFeedback();
+        handleCallEnded();
+        mainHandler.removeCallbacksAndMessages(null);
         if (tts != null) {
             tts.shutdown();
         }
