@@ -1,8 +1,11 @@
 package com.example.callannouncer;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -16,6 +19,9 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ImageView;
@@ -27,11 +33,18 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.tabs.TabLayout;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -49,14 +62,35 @@ public class MainActivity extends AppCompatActivity {
     };
 
     private SharedPreferences prefs;
+    private HistoryDbHelper historyDb;
+    private HistoryAdapter historyAdapter;
+    private String selectedHistoryCategory = "ALL";
+
     private TextToSpeech testTts;
     private boolean testTtsReady = false;
+
+    private View viewHomeTab;
+    private View viewHistoryTab;
+    private TextView tvTodayCount;
+    private TextView tvTotalCount;
+    private RecyclerView rvHistory;
+    private View layoutHistoryEmpty;
+
     private ImageView ivOwnerPhoto;
     private MaterialSwitch switchMaster;
     private TextView tvStatus;
     private TextView tvNotifAccessStatus;
     private TextView tvRingtoneName;
     private CheckBox cbCustomRingtone;
+
+    private final BroadcastReceiver historyUpdateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent != null && AnnouncerService.ACTION_HISTORY_UPDATED.equals(intent.getAction())) {
+                refreshHistoryList();
+            }
+        }
+    };
 
     private final ActivityResultLauncher<String[]> photoPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -100,7 +134,73 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences("CallAnnouncerPrefs", MODE_PRIVATE);
+        historyDb = new HistoryDbHelper(this);
 
+        // Tabs & Containers
+        TabLayout tabLayout = findViewById(R.id.tabLayout);
+        viewHomeTab = findViewById(R.id.viewHomeTab);
+        viewHistoryTab = findViewById(R.id.viewHistoryTab);
+
+        // History Tab Views
+        tvTodayCount = findViewById(R.id.tvTodayCount);
+        tvTotalCount = findViewById(R.id.tvTotalCount);
+        Button btnClearHistory = findViewById(R.id.btnClearHistory);
+        ChipGroup chipGroupFilter = findViewById(R.id.chipGroupFilter);
+        rvHistory = findViewById(R.id.rvHistory);
+        layoutHistoryEmpty = findViewById(R.id.layoutHistoryEmpty);
+
+        historyAdapter = new HistoryAdapter();
+        rvHistory.setLayoutManager(new LinearLayoutManager(this));
+        rvHistory.setAdapter(historyAdapter);
+
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                if (tab.getPosition() == 0) {
+                    viewHomeTab.setVisibility(View.VISIBLE);
+                    viewHistoryTab.setVisibility(View.GONE);
+                } else {
+                    viewHomeTab.setVisibility(View.GONE);
+                    viewHistoryTab.setVisibility(View.VISIBLE);
+                    refreshHistoryList();
+                }
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+                if (tab.getPosition() == 1) {
+                    refreshHistoryList();
+                }
+            }
+        });
+
+        chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds == null || checkedIds.isEmpty()) {
+                selectedHistoryCategory = "ALL";
+            } else {
+                int checkedId = checkedIds.get(0);
+                if (checkedId == R.id.chipCalls) {
+                    selectedHistoryCategory = HistoryDbHelper.CATEGORY_CALL;
+                } else if (checkedId == R.id.chipBank) {
+                    selectedHistoryCategory = HistoryDbHelper.CATEGORY_BANK;
+                } else if (checkedId == R.id.chipWhatsapp) {
+                    selectedHistoryCategory = HistoryDbHelper.CATEGORY_WHATSAPP;
+                } else if (checkedId == R.id.chipSms) {
+                    selectedHistoryCategory = HistoryDbHelper.CATEGORY_SMS;
+                } else {
+                    selectedHistoryCategory = "ALL";
+                }
+            }
+            refreshHistoryList();
+        });
+
+        btnClearHistory.setOnClickListener(v -> confirmClearHistory());
+
+        // Home Tab Views
         ivOwnerPhoto = findViewById(R.id.ivOwnerPhoto);
         switchMaster = findViewById(R.id.switchMaster);
         tvStatus = findViewById(R.id.tvStatus);
@@ -173,6 +273,7 @@ public class MainActivity extends AppCompatActivity {
         seekSpeechRate.setProgress(savedRateProgress);
 
         updateNotificationAccessStatus();
+        refreshHistoryList();
 
         // Initialize TTS engine for testing
         testTts = new TextToSpeech(this, status -> {
@@ -330,9 +431,67 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        IntentFilter filter = new IntentFilter(AnnouncerService.ACTION_HISTORY_UPDATED);
+        ContextCompat.registerReceiver(this, historyUpdateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         updateNotificationAccessStatus();
+        refreshHistoryList();
+    }
+
+    @Override
+    protected void onStop() {
+        try {
+            unregisterReceiver(historyUpdateReceiver);
+        } catch (Exception ignored) {
+        }
+        super.onStop();
+    }
+
+    private void refreshHistoryList() {
+        if (historyDb == null || historyAdapter == null) return;
+
+        int todayCount = historyDb.getTodayCount();
+        List<HistoryDbHelper.HistoryItem> allLogs = historyDb.getAllLogs();
+        List<HistoryDbHelper.HistoryItem> filteredLogs = "ALL".equals(selectedHistoryCategory)
+                ? allLogs
+                : historyDb.getLogsByCategory(selectedHistoryCategory);
+
+        if (tvTodayCount != null) {
+            tvTodayCount.setText("Today's Announcements: " + todayCount);
+        }
+        if (tvTotalCount != null) {
+            tvTotalCount.setText("Total Saved Logs: " + allLogs.size());
+        }
+
+        historyAdapter.setItems(filteredLogs);
+        if (filteredLogs.isEmpty()) {
+            rvHistory.setVisibility(View.GONE);
+            layoutHistoryEmpty.setVisibility(View.VISIBLE);
+        } else {
+            rvHistory.setVisibility(View.VISIBLE);
+            layoutHistoryEmpty.setVisibility(View.GONE);
+        }
+    }
+
+    private void confirmClearHistory() {
+        new AlertDialog.Builder(this)
+                .setTitle("Clear Announcement History")
+                .setMessage("Are you sure you want to delete all saved call, bank payment, WhatsApp, and SMS history logs?")
+                .setPositiveButton("Clear All", (dialog, which) -> {
+                    if (historyDb != null) {
+                        historyDb.clearAllLogs();
+                    }
+                    refreshHistoryList();
+                    Toast.makeText(this, "History cleared!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void speakTestSample(String text, String lang, String utteranceId) {
@@ -563,6 +722,92 @@ public class MainActivity extends AppCompatActivity {
             testTts.stop();
             testTts.shutdown();
         }
+        if (historyDb != null) {
+            historyDb.close();
+        }
         super.onDestroy();
+    }
+
+    private static class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.HistoryViewHolder> {
+
+        private final List<HistoryDbHelper.HistoryItem> items = new ArrayList<>();
+
+        void setItems(List<HistoryDbHelper.HistoryItem> newItems) {
+            items.clear();
+            if (newItems != null) {
+                items.addAll(newItems);
+            }
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public HistoryViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View view = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_history, parent, false);
+            return new HistoryViewHolder(view);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull HistoryViewHolder holder, int position) {
+            HistoryDbHelper.HistoryItem item = items.get(position);
+            String category = item.category != null ? item.category : HistoryDbHelper.CATEGORY_SMS;
+
+            String badgeLabel;
+            int badgeColor;
+            switch (category) {
+                case HistoryDbHelper.CATEGORY_CALL:
+                    badgeLabel = "CALL";
+                    badgeColor = Color.parseColor("#2563EB");
+                    break;
+                case HistoryDbHelper.CATEGORY_BANK:
+                    badgeLabel = "BANK / UPI";
+                    badgeColor = Color.parseColor("#059669");
+                    break;
+                case HistoryDbHelper.CATEGORY_WHATSAPP:
+                    badgeLabel = "WHATSAPP";
+                    badgeColor = Color.parseColor("#0D9488");
+                    break;
+                case HistoryDbHelper.CATEGORY_SMS:
+                default:
+                    badgeLabel = "SMS";
+                    badgeColor = Color.parseColor("#D97706");
+                    break;
+            }
+
+            holder.cardBadge.setCardBackgroundColor(badgeColor);
+            holder.tvBadge.setText(badgeLabel);
+            holder.tvTimestamp.setText(item.timestamp);
+            holder.tvTitle.setText(item.title);
+
+            if (item.subtitle != null && !item.subtitle.trim().isEmpty()) {
+                holder.tvSubtitle.setText(item.subtitle);
+                holder.tvSubtitle.setVisibility(View.VISIBLE);
+            } else {
+                holder.tvSubtitle.setVisibility(View.GONE);
+            }
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static class HistoryViewHolder extends RecyclerView.ViewHolder {
+            final MaterialCardView cardBadge;
+            final TextView tvBadge;
+            final TextView tvTimestamp;
+            final TextView tvTitle;
+            final TextView tvSubtitle;
+
+            HistoryViewHolder(@NonNull View itemView) {
+                super(itemView);
+                cardBadge = itemView.findViewById(R.id.cardHistoryBadge);
+                tvBadge = itemView.findViewById(R.id.tvHistoryBadge);
+                tvTimestamp = itemView.findViewById(R.id.tvHistoryTimestamp);
+                tvTitle = itemView.findViewById(R.id.tvHistoryTitle);
+                tvSubtitle = itemView.findViewById(R.id.tvHistorySubtitle);
+            }
+        }
     }
 }

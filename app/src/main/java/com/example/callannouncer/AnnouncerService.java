@@ -52,6 +52,7 @@ public class AnnouncerService extends Service {
     public static final String ACTION_NORMAL_SMS_RECEIVED = "com.example.callannouncer.ACTION_NORMAL_SMS_RECEIVED";
     public static final String ACTION_BANK_SMS_RECEIVED = "com.example.callannouncer.ACTION_BANK_SMS_RECEIVED";
     public static final String ACTION_WHATSAPP_RECEIVED = "com.example.callannouncer.ACTION_WHATSAPP_RECEIVED";
+    public static final String ACTION_HISTORY_UPDATED = "com.example.callannouncer.ACTION_HISTORY_UPDATED";
 
     public static final String EXTRA_PHONE_NUMBER = "extra_phone_number";
     public static final String EXTRA_SMS_SENDER = "extra_sms_sender";
@@ -74,6 +75,7 @@ public class AnnouncerService extends Service {
     };
 
     private SharedPreferences prefs;
+    private HistoryDbHelper historyDb;
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private volatile boolean isRinging = false;
@@ -99,6 +101,7 @@ public class AnnouncerService extends Service {
     public void onCreate() {
         super.onCreate();
         prefs = getSharedPreferences("CallAnnouncerPrefs", MODE_PRIVATE);
+        historyDb = new HistoryDbHelper(this);
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         createNotificationChannel();
 
@@ -233,6 +236,12 @@ public class AnnouncerService extends Service {
             }
         }
 
+        logAndNotifyHistory(
+                HistoryDbHelper.CATEGORY_CALL,
+                contact.name,
+                rawNumber.isEmpty() ? "Private Number" : rawNumber
+        );
+
         String announcement = buildCallAnnouncementText(contact.name, rawNumber, announceName, announceNumber, lang);
         activeAnnouncement = announcement;
         if (ttsReady) {
@@ -309,6 +318,11 @@ public class AnnouncerService extends Service {
                     BANK_POPUP_DURATION_MS
             );
         }
+
+        String historyDetail = rawBody.trim().isEmpty()
+                ? amountBadge
+                : amountBadge + " · " + rawBody.trim();
+        logAndNotifyHistory(HistoryDbHelper.CATEGORY_BANK, bankTitle, historyDetail);
 
         if (ttsReady) {
             speakOneShotAlert(spokenText);
@@ -423,6 +437,11 @@ public class AnnouncerService extends Service {
             );
         }
 
+        String smsHistoryDetail = !cleanBody.isEmpty()
+                ? cleanBody
+                : (subtitleNumber.isEmpty() ? "New SMS received" : subtitleNumber);
+        logAndNotifyHistory(HistoryDbHelper.CATEGORY_SMS, displayTitle, smsHistoryDetail);
+
         if (ttsReady) {
             speakOneShotAlert(spokenText);
         } else {
@@ -492,10 +511,27 @@ public class AnnouncerService extends Service {
             );
         }
 
+        String waHistoryDetail = !cleanBody.isEmpty()
+                ? cleanBody
+                : (looksLikePayment ? "WhatsApp Payment Alert" : "New WhatsApp Message");
+        logAndNotifyHistory(HistoryDbHelper.CATEGORY_WHATSAPP, senderName, waHistoryDetail);
+
         if (ttsReady) {
             speakOneShotAlert(spokenText);
         } else {
             pendingAlertAnnouncement = spokenText;
+        }
+    }
+
+    private void logAndNotifyHistory(String category, String title, String subtitle) {
+        try {
+            if (historyDb != null) {
+                historyDb.insertLog(category, title, subtitle);
+            }
+            Intent updateIntent = new Intent(ACTION_HISTORY_UPDATED);
+            updateIntent.setPackage(getPackageName());
+            sendBroadcast(updateIntent);
+        } catch (Exception ignored) {
         }
     }
 
@@ -1012,6 +1048,9 @@ public class AnnouncerService extends Service {
         mainHandler.removeCallbacksAndMessages(null);
         if (tts != null) {
             tts.shutdown();
+        }
+        if (historyDb != null) {
+            historyDb.close();
         }
         super.onDestroy();
     }
