@@ -19,12 +19,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Project Files
-        run: |
-          sed -i 's/\r$//' setup.sh
-          chmod +x setup.sh
-          ./setup.sh
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -38,4 +32,3 @@ jobs:
         with:
           name: CallAnnouncer-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          
