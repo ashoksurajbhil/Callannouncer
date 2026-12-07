@@ -4,6 +4,14 @@ set -e
 mkdir -p app/src/main/java/com/example/callannouncer
 mkdir -p app/src/main/res/layout
 mkdir -p app/src/main/res/values
+# 0. gradle.properties
+cat << 'EOF' > gradle.properties
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+EOF
+
+touch app/proguard-rules.pro
 
 # 1. settings.gradle
 cat << 'EOF' > settings.gradle
