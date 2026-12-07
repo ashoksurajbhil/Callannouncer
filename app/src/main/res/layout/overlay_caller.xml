@@ -63,6 +63,10 @@
         android:layout_width="38dp"
         android:layout_height="38dp"
         android:backgroundTint="#EF4444"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
         android:padding="0dp"
         android:text="X"
         android:textColor="#FFFFFF" />
