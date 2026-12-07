@@ -1,4 +1,6 @@
 #!/bin/bash
+set -e
+
 mkdir -p app/src/main/java/com/example/callannouncer
 mkdir -p app/src/main/res/layout
 mkdir -p app/src/main/res/values
@@ -44,8 +46,8 @@ android {
         applicationId "com.example.callannouncer"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
     }
 
     buildTypes {
@@ -387,7 +389,7 @@ cat << 'EOF' > app/src/main/res/layout/activity_main.xml
 </ScrollView>
 EOF
 
-# 6. overlay_caller.xml (With Caller Photo ImageView)
+# 6. overlay_caller.xml
 cat << 'EOF' > app/src/main/res/layout/overlay_caller.xml
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -529,4 +531,5 @@ public class MainActivity extends AppCompatActivity {
         prefs = getSharedPreferences("CallAnnouncerPrefs", MODE_PRIVATE);
 
         switchMaster = findViewById(R.id.switchMaster);
-        tvStatus = findViewById(R.id.tvS
+        tvStatus = findViewById(R.id.tvStatus);
+        Button
