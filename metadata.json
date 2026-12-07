@@ -1,0 +1,6 @@
+{
+  "name": "Call Announcer",
+  "description": "Call Name & Number Announcer with Hindi and English voice announcements, custom ringtone playback, caller photo popup overlay, and complete Android Studio source export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
