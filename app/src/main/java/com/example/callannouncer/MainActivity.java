@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,6 +16,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
@@ -28,6 +31,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -44,10 +48,27 @@ public class MainActivity extends AppCompatActivity {
     private SharedPreferences prefs;
     private TextToSpeech testTts;
     private boolean testTtsReady = false;
+    private ImageView ivOwnerPhoto;
     private MaterialSwitch switchMaster;
     private TextView tvStatus;
     private TextView tvRingtoneName;
     private CheckBox cbCustomRingtone;
+
+    private final ActivityResultLauncher<String[]> photoPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) {
+                    try {
+                        getContentResolver().takePersistableUriPermission(
+                                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) {
+                    }
+                    prefs.edit()
+                            .putString("owner_profile_photo_uri", uri.toString())
+                            .apply();
+                    loadOwnerProfilePhoto();
+                    Toast.makeText(this, "प्रोफाइल फोटो अपडेट हो गई!", Toast.LENGTH_SHORT).show();
+                }
+            });
 
     private final ActivityResultLauncher<String[]> audioPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -76,11 +97,13 @@ public class MainActivity extends AppCompatActivity {
 
         prefs = getSharedPreferences("CallAnnouncerPrefs", MODE_PRIVATE);
 
+        ivOwnerPhoto = findViewById(R.id.ivOwnerPhoto);
         switchMaster = findViewById(R.id.switchMaster);
         tvStatus = findViewById(R.id.tvStatus);
         tvRingtoneName = findViewById(R.id.tvRingtoneName);
         cbCustomRingtone = findViewById(R.id.cbCustomRingtone);
 
+        Button btnChangePhoto = findViewById(R.id.btnChangePhoto);
         Button btnBasicPerms = findViewById(R.id.btnBasicPerms);
         Button btnOverlayPerm = findViewById(R.id.btnOverlayPerm);
         Button btnPickRingtone = findViewById(R.id.btnPickRingtone);
@@ -95,6 +118,11 @@ public class MainActivity extends AppCompatActivity {
         RadioButton rbHindi = findViewById(R.id.rbHindi);
         RadioButton rbEnglish = findViewById(R.id.rbEnglish);
         SeekBar seekSpeechRate = findViewById(R.id.seekSpeechRate);
+
+        // Load Owner Profile Photo in Header Banner
+        loadOwnerProfilePhoto();
+        btnChangePhoto.setOnClickListener(v ->
+                photoPickerLauncher.launch(new String[]{"image/*"}));
 
         // Restore saved preferences
         boolean isEnabled = prefs.getBoolean("service_enabled", false);
@@ -229,6 +257,24 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void loadOwnerProfilePhoto() {
+        if (ivOwnerPhoto == null) return;
+        String photoUriStr = prefs.getString("owner_profile_photo_uri", "");
+        if (photoUriStr != null && !photoUriStr.isEmpty()) {
+            try (InputStream is = getContentResolver().openInputStream(Uri.parse(photoUriStr))) {
+                if (is != null) {
+                    Bitmap bitmap = BitmapFactory.decodeStream(is);
+                    if (bitmap != null) {
+                        ivOwnerPhoto.setImageBitmap(bitmap);
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        ivOwnerPhoto.setImageResource(R.drawable.ic_profile_logo);
+    }
+
     private String buildSampleAnnouncement(
             String hindiName,
             String englishName,
@@ -351,6 +397,7 @@ public class MainActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             perms.add(Manifest.permission.POST_NOTIFICATIONS);
             perms.add(Manifest.permission.READ_MEDIA_AUDIO);
+            perms.add(Manifest.permission.READ_MEDIA_IMAGES);
         } else {
             perms.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         }

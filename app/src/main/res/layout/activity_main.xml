@@ -11,14 +11,81 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Branded Profile Header Banner -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:text="Call Name &amp; Number Announcer"
-            android:textColor="#1A1C1E"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            app:cardBackgroundColor="#0F172A"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="#F59E0B"
+            app:strokeWidth="1.5dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_marginEnd="14dp"
+                    app:cardBackgroundColor="#1E293B"
+                    app:cardCornerRadius="34dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="#F59E0B"
+                    app:strokeWidth="2dp">
+
+                    <ImageView
+                        android:id="@+id/ivOwnerPhoto"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Owner Profile Photo"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_profile_logo" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Call Announcer"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Smart Caller Name, Photo &amp; Time Announcer"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnChangePhoto"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="36dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
+                        android:text="Change My Photo (प्रोफाइल फोटो बदलें)"
+                        android:textColor="#FBBF24"
+                        android:textSize="12sp"
+                        app:strokeColor="#F59E0B" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"

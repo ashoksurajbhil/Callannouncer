@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Gold-Amber Gradient Ring -->
+    <path android:pathData="M54,4 A50,50 0 1,1 53.99,4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="94"
+                android:endY="94"
+                android:startX="14"
+                android:startY="14"
+                android:type="linear">
+                <item
+                    android:color="#FBBF24"
+                    android:offset="0.0" />
+                <item
+                    android:color="#F59E0B"
+                    android:offset="0.55" />
+                <item
+                    android:color="#D97706"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner Deep Navy Circle -->
+    <path android:pathData="M54,9.5 A44.5,44.5 0 1,1 53.99,9.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="98"
+                android:startX="54"
+                android:startY="10"
+                android:type="linear">
+                <item
+                    android:color="#1E3A8A"
+                    android:offset="0.0" />
+                <item
+                    android:color="#0F172A"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Inner Accent Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,14 A40,40 0 1,1 53.99,14 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#38BDF8" />
+
+    <!-- Owner Profile Head Silhouette -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,27 A12,12 0 1,1 53.99,27 Z" />
+
+    <!-- Owner Profile Shoulders -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M31,73 C31,60.5 41.3,53 54,53 C66.7,53 77,60.5 77,73 C71,80.5 63,84.5 54,84.5 C45,84.5 37,80.5 31,73 Z" />
+
+    <!-- Caller Voice Wave Emblem (Right Side) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M73,33 C76.5,36.5 76.5,42.5 73,46"
+        android:strokeWidth="2.8"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M79,28 C85,34 85,45 79,51"
+        android:strokeWidth="2.8"
+        android:strokeColor="#FBBF24"
+        android:strokeLineCap="round" />
+</vector>
