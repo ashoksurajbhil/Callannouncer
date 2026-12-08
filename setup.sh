@@ -45,5 +45,5 @@ Keep ALL existing features intact and apply these exact details:
    - `AppNotificationListener.java`: Capture WhatsApp (`com.whatsapp`, `com.whatsapp.w4b`) notifications (`ACTION_WHATSAPP`).
    - `AnnouncerService.java`:
      * Keep call popup visible during `RINGING` and `OFFHOOK` (`bringCallBannerToFront` on answer), positioned at `Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL` (`y = 80`) so top call bars do not cover it, and remove only on `IDLE` (`ACTION_CALL_ENDED`) or `X`.
-     * Strip `+91`/leading `0` to 10 digits and map `0-9` to Hindi words (`शून्य, एक, दो, तीन, चार, पाँच, छह, सात, आठ, नौ`) separated by commas with `Locale("hi", "IN")`. Use `UtteranceProgressListener` with a 2-second pause after speech finishes before repeating while ringing.
+     * Strip `+91`/leading `0` to 10 digits and map `0-9` to Hindi words (`जीरो, एक, दो, तीन, चार, पाँच, छह, सात, आठ, नौ`) separated by commas with `Locale("hi", "IN")`. Use `UtteranceProgressListener` with a 2-second pause after speech finishes before repeating while ringing.
      * Play custom ringtone during ringing when enabled, log announced events to SQLite, and broadcast `com.example.callannouncer.HISTORY_UPDATED`.
