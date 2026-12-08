@@ -30,7 +30,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Ensure App Icon, Permanent Logo & Generate Keystore
+      - name: Ensure App Icon & Owner Logo
         run: |
           mkdir -p app/src/main/res/drawable
           if [ ! -f app/src/main/res/drawable/owner_logo.png ] && [ ! -f app/src/main/res/drawable/owner_logo.jpg ] && [ ! -f app/src/main/res/drawable/owner_logo.xml ]; then
@@ -376,7 +376,7 @@ cat << 'EOF' > app/src/main/res/layout/overlay_caller.xml
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Time: 06:42 AM (0s)"
+            android:text="Time: 07:55 AM (0s)"
             android:textColor="#38BDF8"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -437,7 +437,7 @@ cat << 'EOF' > app/src/main/res/layout/item_history.xml
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="end"
-                android:text="08 Dec, 06:36 AM"
+                android:text="08 Dec, 07:55 AM"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -565,4 +565,4 @@ cat << 'EOF' > app/src/main/res/layout/activity_main.xml
                             android:textStyle="bold" />
 
                         <TextView
-    
+                           
